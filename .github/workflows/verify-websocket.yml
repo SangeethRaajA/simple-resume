@@ -2,6 +2,7 @@ name: Verify websocket override
 on:
   push:
     branches: [fix/websocket-driver-0-8-3]
+    paths: [package-lock.json]
 permissions:
   contents: read
 jobs:
@@ -15,13 +16,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Resolve and report lock changes
+      - name: Test master baseline
+        continue-on-error: true
         run: |
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --legacy-peer-deps
-          git diff --stat
-          git diff -- package-lock.json | head -160
-          sha256sum package-lock.json
-      - run: npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+          git fetch --depth=1 https://github.com/SangeethRaajA/simple-resume.git 11d043686837d6007358c398e66256066b3640dc
+          git worktree add --detach ../baseline FETCH_HEAD
+          cd ../baseline
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test -- --watchAll=false --runInBand
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Verify both consumers and echo messages over SockJS
         run: |
           node <<'NODE'
